@@ -81,7 +81,19 @@ else:
             if not alt:
                 missing.append(it['id']); continue
             f = alt[0]
-        im = Image.open(f).convert('RGBA')
+        src = Image.open(f)
+        if getattr(src, 'n_frames', 1) > 1:
+            # ملصق متحرك: يُنسخ كما هو (واتساب: 512×512 ≤ 500KB) وأيقونته من أول إطار
+            if src.size != (512, 512) or os.path.getsize(f) > 500 * 1024:
+                print('تخطي ملصق متحرك مخالف لشروط واتساب:', it['id'], src.size, os.path.getsize(f)); continue
+            shutil.copy(f, os.path.join(W, 'all', it['id'] + '.webp'))
+            src.seek(0); im = src.convert('RGBA'); it['anim'] = True
+            t = os.path.join(W, 'tray', it['id'] + '.png')
+            im.resize((96, 96), Image.LANCZOS).save(t, optimize=True)
+            if os.path.getsize(t) > 50 * 1024:
+                im.resize((96, 96), Image.LANCZOS).quantize(128).save(t, optimize=True)
+            have.add(it['id']); continue
+        im = src.convert('RGBA')
         if im.size != (512, 512):
             im.thumbnail((512, 512), Image.LANCZOS)
             c = Image.new('RGBA', (512, 512), (0, 0, 0, 0)); c.paste(im, ((512 - im.width) // 2, (512 - im.height) // 2)); im = c
@@ -96,17 +108,24 @@ else:
             im.resize((96, 96), Image.LANCZOS).quantize(128).save(t, optimize=True)
         have.add(it['id'])
     lib['items'] = [i for i in lib['items'] if i['id'] in have]
+    animated = {i['id'] for i in lib['items'] if i.get('anim')}
 
     out = []
     for p in packs:
         s = [i for i in p['ids'] if i in have]
+        anim = {i for i in s if i in animated}
+        if anim and len(anim) != len(s):
+            # واتساب لا يقبل حزمة تخلط الثابت بالمتحرك: نُبقي النوع الأكثر
+            keep_anim = len(anim) * 2 >= len(s)
+            print('حزمة مختلطة، تُستبعد ملصقات', 'ثابتة' if keep_anim else 'متحركة', 'منها:', p['id'])
+            s = [i for i in s if (i in anim) == keep_anim]
         if len(s) < 3:
             print('تخطي حزمة فيها أقل من 3 ملصقات:', p['id']); continue
         tray = p.get('tray') if p.get('tray') in s else s[0]
         out.append({'identifier': p['id'], 'name': p['name'][:120], 'name_en': p.get('nameEn', ''), 'publisher': 'مشكاة · Mishkat',
                     'tray_image_file': 'tray_' + tray + '.png', 'image_data_version': str(p.get('v', 1)), 'avoid_cache': False,
                     'publisher_email': 'mishkatapps@gmail.com', 'publisher_website': 'https://mishkatapps.github.io/',
-                    'privacy_policy_website': '', 'license_agreement_website': '', 'animated_sticker_pack': False,
+                    'privacy_policy_website': '', 'license_agreement_website': '', 'animated_sticker_pack': s[0] in animated,
                     'stickers': [{'image_file': i + '.webp', 'emojis': em(i)[:3], 'accessibility_text': (by[i].get('en') or by[i].get('ar') or '')[:120]} for i in s]})
     if not out:
         sys.exit('لا توجد حزمة صالحة في ' + app['name'])

@@ -19,7 +19,7 @@
     add: ['➕ أضف إلى واتساب', '➕ Add to WhatsApp'], added: ['✓ مضافة', '✓ Added'], adding: ['جارٍ الفتح…', 'Opening…'],
     addBiz: ['➕ واتساب الأعمال', '➕ WhatsApp Business'], upd: ['↻ حدّث في واتساب', '↻ Update in WhatsApp'],
     stickers: ['ملصق', 'stickers'], share: ['↗ مشاركة صورةً', '↗ Share as image'], dl: ['⬇ تنزيل', '⬇ Download'], close: ['إغلاق', 'Close'],
-    toPack: ['➕ أضف إلى حزمة', '➕ Add to a pack'], choosePack: ['اختر الحزمة', 'Choose a pack'], full: ['ممتلئة', 'full'], inPack: ['موجود', 'already in'],
+    toPack: ['➕ أضف إلى حزمة', '➕ Add to a pack'], choosePack: ['اختر الحزمة', 'Choose a pack'], full: ['ممتلئة', 'full'], otherKind: ['لا تجمع المتحرك والثابت', 'animated & static can’t mix'], inPack: ['موجود', 'already in'],
     edit: ['✎ تعديل', '✎ Edit'], done: ['تم', 'Done'], rename: ['✎ الاسم', '✎ Rename'], newName: ['اسم الحزمة:', 'Pack name:'],
     makeIcon: ['اجعله الأيقونة', 'Make it the icon'], remove: ['✕ احذف من الحزمة', '✕ Remove from pack'], reset: ['↺ استعادة الحزمة الأصلية', '↺ Restore original pack'],
     min3: ['تحتاج الحزمة 3 ملصقات على الأقل', 'A pack needs at least 3 stickers'], max30: ['الحزمة ممتلئة (30 ملصقًا)', 'The pack is full (30 stickers)'],
@@ -61,6 +61,7 @@
       return o; } catch (e) { return null; } finally { clearTimeout(tm); }
   }
   const avail = id => BY[id] && !OFF[id];
+  const isAnim = id => !!(BY[id] && (BY[id].anim || BY[id].animated));   // ملصق متحرك (من التطبيق أو فهرس الموقع)
   const hash = a => { let h = 5381; a.join(',').split('').forEach(c => h = ((h << 5) + h + c.charCodeAt(0)) >>> 0); return h.toString(36); };
   let VIEW = store.get('mks-view', 'mine'), CAT = store.get('mks-cat', ''), EDIT = '', OPEN = '';
   if (!native()) VIEW = 'lib';
@@ -82,7 +83,7 @@
     return { android_play_store_link: '', ios_app_store_link: '', sticker_packs: PACKS.map(p => Object.assign({}, p, { ids: p.ids.filter(avail) })).filter(p => p.ids.length >= 3).map(p => ({
       identifier: p.id, name: (p.name || 'مشكاة').slice(0, 120), publisher: 'مشكاة · Mishkat', tray_image_file: 'tray_' + p.ids[0] + '.png',
       image_data_version: (p.v || 1) + '.' + hash(p.ids.slice(0, 30)), avoid_cache: false, publisher_email: 'mishkatapps@gmail.com', publisher_website: 'https://mishkatapps.github.io/',
-      privacy_policy_website: '', license_agreement_website: '', animated_sticker_pack: false,
+      privacy_policy_website: '', license_agreement_website: '', animated_sticker_pack: isAnim(p.ids.filter(avail)[0]),
       stickers: p.ids.slice(0, 30).map(id => ({ image_file: id + '.webp', emojis: BY[id].em || ['😊'], accessibility_text: BY[id].acc || '' })) })) };
   }
   async function savePacks(changed) {
@@ -205,8 +206,8 @@
     });
   }
   function choosePack(id) {
-    sheet(`<h3>${esc(t('choosePack'))}</h3><div class="plist">${PACKS.map(p => { const has = p.ids.includes(id), full = p.ids.length >= 30;
-      return `<button class="pl" data-to="${p.id}" ${has || full ? 'disabled' : ''}><img src="${p.ids.filter(avail)[0] ? tray(p.ids.filter(avail)[0]) : ''}" alt=""><span>${esc(packName(p))}</span><small>${has ? t('inPack') : full ? t('full') : p.ids.length + '/30'}</small></button>`; }).join('')}</div>`, async (e, close) => {
+    sheet(`<h3>${esc(t('choosePack'))}</h3><div class="plist">${PACKS.map(p => { const has = p.ids.includes(id), full = p.ids.length >= 30, kind = p.ids.filter(avail).length && isAnim(p.ids.filter(avail)[0]) !== isAnim(id);
+      return `<button class="pl" data-to="${p.id}" ${has || full || kind ? 'disabled' : ''}><img src="${p.ids.filter(avail)[0] ? tray(p.ids.filter(avail)[0]) : ''}" alt=""><span>${esc(packName(p))}</span><small>${has ? t('inPack') : full ? t('full') : kind ? t('otherKind') : p.ids.length + '/30'}</small></button>`; }).join('')}</div>`, async (e, close) => {
       const b = e.target.closest('[data-to]'); if (!b) return;
       const p = PACKS.find(x => x.id === b.dataset.to); if (!p || p.ids.length >= 30) return toast(t('max30'));
       p.ids.push(id); close(); await savePacks(p.id); delete ST[p.id]; toast(t('addedTo') + packName(p));
