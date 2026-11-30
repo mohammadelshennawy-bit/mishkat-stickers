@@ -26,7 +26,10 @@
     addedTo: ['أُضيف إلى ', 'Added to '], removed: ['حُذف من الحزمة', 'Removed from the pack'], editHint: ['اضغط على ملصق لحذفه أو جعله أيقونة الحزمة. ولإضافة ملصقات: افتح «المكتبة» واضغط على الملصق ← «أضف إلى حزمة».', 'Tap a sticker to remove it or make it the pack icon. To add stickers, open the Library, tap a sticker → “Add to a pack”.'],
     okAdded: ['أُضيفت الحزمة — تجدها في درج الملصقات في واتساب 🎉', 'Pack added — find it in WhatsApp’s sticker tray 🎉'],
     cancelled: ['لم تُضف الحزمة', 'Pack was not added'], noWa: ['واتساب غير مثبّت على هذا الهاتف', 'WhatsApp is not installed on this phone'], errAdd: ['تعذّرت الإضافة: ', 'Could not add: '],
-    nativeHint: ['في «حزمي لواتساب» 10 حزم جاهزة: اضغط «أضف إلى واتساب» لكل حزمة ووافق في نافذة واتساب، ثم تجد الملصقات في درج الملصقات 😊. ويمكنك تعديل أي حزمة بملصقات من المكتبة (حتى 30 في الحزمة).', '“My WhatsApp packs” has 10 ready packs: tap “Add to WhatsApp” on each and confirm in WhatsApp, then find them in the sticker tray 😊. You can edit any pack with stickers from the Library (up to 30 per pack).'],
+    view: ['عرض الحزمة', 'View pack'], back: ['→ كل الحزم', '← All packs'], addedN: ['أُضيفت {a} من {n} حزم إلى واتساب', '{a} of {n} packs added to WhatsApp'],
+    others: ['تطبيقات ملصقات مشكاة الأخرى', 'More Mishkat sticker apps'], getApp: ['⬇ تحميل', '⬇ Get'], packsN: ['حزم', 'packs'],
+    nativeHint0: ['في «حزمي لواتساب» 10 حزم جاهزة: اضغط «أضف إلى واتساب» لكل حزمة ووافق في نافذة واتساب، ثم تجد الملصقات في درج الملصقات 😊. ويمكنك تعديل أي حزمة بملصقات من المكتبة (حتى 30 في الحزمة).', '“My WhatsApp packs” has 10 ready packs: tap “Add to WhatsApp” on each and confirm in WhatsApp, then find them in the sticker tray 😊. You can edit any pack with stickers from the Library (up to 30 per pack).'],
+    nativeHint: ['اضغط «أضف إلى واتساب» تحت كل حزمة ووافق في نافذة واتساب، ثم تجد الملصقات في درج الملصقات 😊. اضغط على الحزمة لاستعراض ملصقاتها كلها.', 'Tap “Add to WhatsApp” under each pack and confirm in WhatsApp, then find the stickers in the sticker tray 😊. Tap a pack to see all its stickers.'],
     webTitle: ['لإرسال هذه الملصقات «كملصقات» في واتساب', 'To send these as real WhatsApp stickers'],
     webApp: ['📱 حمّل تطبيق «ملصقات مشكاة» لأندرويد', '📱 Get the Mishkat Stickers app for Android'],
     webAppTip: ['يضيف الحزم إلى درج ملصقات واتساب بضغطة — مجاني وبلا إعلانات.', 'Adds packs to WhatsApp’s sticker tray with one tap — free, no ads.'],
@@ -59,7 +62,7 @@
   }
   const avail = id => BY[id] && !OFF[id];
   const hash = a => { let h = 5381; a.join(',').split('').forEach(c => h = ((h << 5) + h + c.charCodeAt(0)) >>> 0); return h.toString(36); };
-  let VIEW = store.get('mks-view', 'mine'), CAT = store.get('mks-cat', ''), EDIT = '';
+  let VIEW = store.get('mks-view', 'mine'), CAT = store.get('mks-cat', ''), EDIT = '', OPEN = '';
   if (!native()) VIEW = 'lib';
   const img = it => SITE ? '../img/stickers/' + it.src : 'stickers/all/' + it.id + '.webp';
   const tray = id => SITE ? img(BY[id]) : 'stickers/tray/' + id + '.png';
@@ -97,7 +100,10 @@
   }
   function hint() {
     const h = $('#hint');
-    if (native()) { h.innerHTML = `<p>${esc(t('nativeHint'))}</p>`; return; }
+    if (native()) {
+      const ok = PACKS.filter(p => ST[p.id] && (ST[p.id].addedWa || ST[p.id].addedWb)).length, n = PACKS.filter(p => p.ids.filter(avail).length >= 3).length;
+      h.innerHTML = `<p>${esc(t('nativeHint'))}</p>` +
+        (n ? `<div class="prog"><span style="width:${Math.round(100 * ok / n)}%"></span></div><p class="mut">${esc(t('addedN').replace('{a}', ok).replace('{n}', n))}</p>` : ''); return; }
     h.innerHTML = `<h2>${esc(t('webTitle'))}</h2>
       <a class="btn gold big" href="${APK}" data-ev="apk">${esc(t('webApp'))}</a><p class="mut">${esc(t('webAppTip'))}</p>
       <details><summary>${esc(t('webOr'))}</summary><p>${esc(t('webSteps'))}</p><p class="mut">${esc(t('whyImg'))}</p></details>`;
@@ -113,14 +119,27 @@
     nav();
     const box = $('#pack');
     if (VIEW === 'lib') { const L = LIB.items.filter(i => !OFF[i.id] && (!CAT || i.cat === CAT)).map(i => i.id); box.innerHTML = gridOf(L, 'data-s'); return; }
+    if (OPEN && !EDIT) { const p = PACKS.find(x => x.id === OPEN); if (!p) { OPEN = ''; return render(); }
+      box.innerHTML = `<button class="btn back" data-back>${esc(t('back'))}</button><div class="ph"><img src="${p.ids.filter(avail)[0] ? tray(p.ids.filter(avail)[0]) : ''}" alt=""><div><h2>${esc(packName(p))}</h2><small>${p.ids.filter(avail).length} ${esc(t('stickers'))}</small></div>
+        <div class="acts" data-acts="${p.id}">${addButtons(p)}<button class="btn" data-edit="${p.id}">${esc(t('edit'))}</button></div></div>${gridOf(p.ids.filter(avail), 'data-s')}`;
+      if (!ST[p.id]) status(p.id).then(() => { const a = document.querySelector(`[data-acts="${p.id}"]`); if (a) a.innerHTML = addButtons(p) + `<button class="btn" data-edit="${p.id}">${esc(t('edit'))}</button>`; });
+      return; }
     if (EDIT) { const p = PACKS.find(x => x.id === EDIT); if (!p) { EDIT = ''; return render(); }
       box.innerHTML = `<div class="ph"><img src="${p.ids.filter(avail)[0] ? tray(p.ids.filter(avail)[0]) : ''}" alt=""><div><h2>${esc(packName(p))}</h2><small>${p.ids.length}/30 ${esc(t('stickers'))}</small></div>
         <div class="acts"><button class="btn" data-rename="${p.id}">${esc(t('rename'))}</button><button class="btn" data-reset="${p.id}">${esc(t('reset'))}</button><button class="btn gold" data-done>${esc(t('done'))}</button></div></div>
         <p class="mut">${esc(t('editHint'))}</p>${gridOf(p.ids.filter(avail), 'data-e')}`; return; }
-    box.innerHTML = PACKS.map(p => `<article class="pc"><div class="ph"><img src="${p.ids.filter(avail)[0] ? tray(p.ids.filter(avail)[0]) : ''}" alt=""><div><h2>${esc(packName(p))}</h2><small>${p.ids.length}/30 ${esc(t('stickers'))}</small></div>
+    box.innerHTML = PACKS.map(p => `<article class="pc" data-open="${p.id}"><div class="ph"><img src="${p.ids.filter(avail)[0] ? tray(p.ids.filter(avail)[0]) : ''}" alt=""><div><h2>${esc(packName(p))}</h2><small>${p.ids.length}/30 ${esc(t('stickers'))}</small></div>
         <div class="acts" data-acts="${p.id}">${addButtons(p)}<button class="btn" data-edit="${p.id}">${esc(t('edit'))}</button></div></div>
-        <div class="strip">${p.ids.filter(avail).slice(0, 8).map(id => `<img src="${img(BY[id])}" alt="" loading="lazy">`).join('')}</div></article>`).join('');
+        <div class="strip">${p.ids.filter(avail).slice(0, 12).map(id => `<img src="${img(BY[id])}" alt="" loading="lazy">`).join('')}${p.ids.filter(avail).length > 12 ? `<b class="more">+${p.ids.filter(avail).length - 12}</b>` : ''}</div></article>`).join('') + others();
+    Promise.all(PACKS.map(p => ST[p.id] ? null : status(p.id))).then(() => { if (VIEW === 'mine' && !OPEN && !EDIT) hint(); });
     PACKS.forEach(p => { if (!ST[p.id]) status(p.id).then(() => { const a = document.querySelector(`[data-acts="${p.id}"]`); if (a) a.innerHTML = addButtons(p) + `<button class="btn" data-edit="${p.id}">${esc(t('edit'))}</button>`; }); });
+  }
+
+  const REL = 'https://github.com/mohammadelshennawy-bit/mishkat-stickers/releases/latest/download/';
+  function others() {
+    const O = (DEF && DEF.other_apps) || []; if (!O.length) return '';
+    return `<section class="others"><h3>${esc(t('others'))}</h3>${O.map(o => `<a class="oa" href="${REL + o.apk}" target="_blank" rel="noopener"><span class="ic">${esc(o.icon || '🎨')}</span>
+      <span class="tx"><b>${esc(EN ? o.name_en || o.name : o.name)}</b><small>${esc(EN ? o.desc_en || o.desc : o.desc)} · ${o.packs} ${esc(t('packsN'))}</small></span><span class="go">${esc(t('getApp'))}</span></a>`).join('')}</section>`;
   }
 
   /* ---------- واتساب ---------- */
@@ -145,7 +164,7 @@
       const r = await P.add({ id, name: packName(p), target: target || '' });
       if (r && r.ok) toast(t('okAdded')); else if (r && r.error) toast(t('errAdd') + r.error); else toast(t('cancelled'));
     } catch (e) { toast(/NO_WHATSAPP/.test(String(e && (e.code || e.message))) ? t('noWa') : t('errAdd') + (e && e.message || e)); }
-    delete ST[id]; render();
+    delete ST[id]; render(); status(id).then(() => hint());
   }
 
   /* ---------- مشاركة وتنزيل ---------- */
@@ -177,7 +196,7 @@
   }
   function libSheet(id) {
     const it = BY[id];
-    sheet(`<img class="big" src="${img(it)}" alt="${esc(EN ? it.en || it.ar : it.ar)}">
+    sheet(`<img class="big" src="${img(it)}" alt="${esc(EN ? it.en || it.ar : it.ar)}">${it.ar ? `<p class="cap">${esc(EN ? it.en || it.ar : it.ar)}</p>` : ''}
       <div class="row">${native() ? `<button class="btn wa" data-topack>${esc(t('toPack'))}</button>` : ''}<button class="btn" data-share>${esc(t('share'))}</button>${native() ? '' : `<button class="btn" data-dl>${esc(t('dl'))}</button>`}</div>
       <p class="mut">${esc(native() ? t('shareTip') : t('webSteps'))}</p>`, (e, close) => {
       if (e.target.closest('[data-share]')) shareSticker(it);
@@ -203,12 +222,14 @@
 
   /* ---------- الأحداث ---------- */
   document.addEventListener('click', async e => {
-    const v = e.target.closest('.vw'); if (v) { VIEW = v.dataset.v; EDIT = ''; store.set('mks-view', VIEW); return render(); }
+    const v = e.target.closest('.vw'); if (v) { VIEW = v.dataset.v; EDIT = ''; OPEN = ''; store.set('mks-view', VIEW); return render(); }
     const c = e.target.closest('[data-c]'); if (c && c.classList.contains('pk')) { CAT = c.dataset.c; store.set('mks-cat', CAT); return render(); }
     if (e.target.closest('#sheet')) return;
     const a = e.target.closest('#pack [data-add]'); if (a) return add(a.dataset.add, a.dataset.target);
+    if (e.target.closest('[data-back]')) { OPEN = ''; render(); return window.scrollTo(0, 0); }
+    const op = e.target.closest('[data-open]'); if (op && !e.target.closest('.acts')) { OPEN = op.dataset.open; render(); return window.scrollTo(0, 0); }
     const ed = e.target.closest('[data-edit]'); if (ed) { EDIT = ed.dataset.edit; render(); return window.scrollTo(0, 0); }
-    if (e.target.closest('[data-done]')) { EDIT = ''; return render(); }
+    if (e.target.closest('[data-done]')) { EDIT = ''; OPEN = ''; return render(); }
     const rn = e.target.closest('[data-rename]'); if (rn) { const p = PACKS.find(x => x.id === rn.dataset.rename); const n = prompt(t('newName'), packName(p)); if (n && n.trim()) { if (EN) p.nameEn = n.trim().slice(0, 100); else p.name = n.trim().slice(0, 100); await savePacks(p.id); render(); } return; }
     const rs = e.target.closest('[data-reset]'); if (rs) { const p = PACKS.find(x => x.id === rs.dataset.reset), d = seedPacks().find(x => x.id === p.id); if (d) { p.ids = d.ids; p.name = d.name; p.nameEn = d.nameEn; await savePacks(p.id); render(); } return; }
     const s = e.target.closest('[data-s]'); if (s) return libSheet(s.dataset.s);
@@ -216,15 +237,16 @@
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#sheet').hidden = true; });
   $('#lang').onclick = () => { EN = !EN; store.set('mks-lang', EN ? 'en' : 'ar'); applyLang(); hint(); render(); };
-  try { const A = plug('App'); if (A && A.addListener) A.addListener('resume', () => { ST = {}; render(); }); } catch (e) {}
+  try { const A = plug('App'); if (A && A.addListener) { A.addListener('resume', () => { ST = {}; render(); hint(); });
+    A.addListener('backButton', () => { if (!$('#sheet').hidden) { $('#sheet').hidden = true; return; } if (EDIT || OPEN) { EDIT = ''; OPEN = ''; render(); return; } if (A.exitApp) A.exitApp(); }); } } catch (e) {}
 
   applyLang(); hint();
   Promise.all([fetch((SITE ? '' : '') + 'stickers/library.json').then(r => r.json()), fetch('stickers/packs-default.json').then(r => r.json())]).then(([L, D]) => {
     LIB = L; LIB.items.forEach(i => BY[i.id] = i); DEF = D;
-    if (D.app_name) { T.title = [D.app_name, D.app_name_en || D.app_name]; applyLang(); }   // اسم التطبيق: «ملصقات مشكاة (ب)»…
+    if (D.app_name) { T.title = [D.app_name, D.app_name_en || D.app_name]; if (D.app_desc) T.sub = [D.app_desc, D.app_desc_en || D.app_desc]; applyLang(); }   // اسم التطبيق: «ملصقات مشكاة (ب)»…
     loadPacks();
     if (CAT && !LIB.cats[CAT]) CAT = '';
-    render(); if (native()) savePacks();
+    hint(); render(); if (native()) savePacks();
     fetchOff().then(o => { if (!o) return; const ch = JSON.stringify(o) !== JSON.stringify(OFF); OFF = o; store.set('mks-off', JSON.stringify(o)); if (ch) { render(); if (native()) savePacks(); } });
   }).catch(() => toast('تعذّر تحميل الملصقات'));
   if ('serviceWorker' in navigator && !native() && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

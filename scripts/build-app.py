@@ -111,9 +111,35 @@ else:
     if not out:
         sys.exit('لا توجد حزمة صالحة في ' + app['name'])
     json.dump(lib, open(os.path.join(W, 'library.json'), 'w', encoding='utf-8'), ensure_ascii=False)
-    json.dump({'android_play_store_link': '', 'ios_app_store_link': '', 'catalog_version': cat.get('version', ''), 'app_name': app['name'], 'app_name_en': app.get('nameEn', ''),
+    json.dump({'android_play_store_link': '', 'ios_app_store_link': '', 'catalog_version': cat.get('version', ''), 'app_name': app['name'], 'app_name_en': app.get('nameEn', ''), 'app_desc': app.get('desc', ''), 'app_desc_en': app.get('descEn', ''), 'app_icon': app.get('icon', ''),
+               'other_apps': [{'id': x['id'], 'name': x['name'], 'name_en': x.get('nameEn', ''), 'desc': x.get('desc', ''), 'desc_en': x.get('descEn', ''), 'icon': x.get('icon', ''), 'apk': apk_name(x),
+                               'packs': len(x.get('packs', []))} for x in apps if x['id'] != app['id']],
                'sticker_packs': out}, open(os.path.join(W, 'packs-default.json'), 'w', encoding='utf-8'), ensure_ascii=False)
     print(app['name'], '· الحزم:', [len(p['stickers']) for p in out], '· الملصقات:', len(have), '· مفقود:', missing[:20])
+
+
+# أيقونة مميِّزة لكل تطبيق: شارة ذهبية بحرف التطبيق على أيقونة مشكاة (تولّدها capacitor-assets بعد ذلك)
+def letter_icons(letter):
+    letter = {'هـ': 'ﻫ'}.get(letter, letter)   # الهاء الأولية جاهزة الشكل (بلا محرك تشكيل)
+    from PIL import ImageDraw, ImageFont
+    A = os.path.join(HERE, '..', 'assets')
+    font = os.path.join(HERE, '..', 'www', 'fonts', 'ElMessiri-VF.ttf')
+    for name in ('icon.png', 'icon-only.png'):
+        p = os.path.join(A, name)
+        if not os.path.exists(p): continue
+        im = Image.open(p).convert('RGBA'); W = im.width; d = ImageDraw.Draw(im)
+        cx, cy, r = int(W * 0.30), int(W * 0.70), int(W * 0.12)
+        d.ellipse((cx - r - 8, cy - r - 8, cx + r + 8, cy + r + 8), fill=(11, 29, 63, 255))
+        d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(233, 196, 106, 255))
+        try:
+            f = ImageFont.truetype(font, int(r * 1.25), layout_engine=ImageFont.Layout.BASIC); f.set_variation_by_axes([700])
+        except Exception:
+            f = ImageFont.truetype(font, int(r * 1.25)) if os.path.exists(font) else ImageFont.load_default()
+        d.text((cx, cy + int(r * 0.08)), letter, font=f, fill=(11, 29, 63, 255), anchor='mm')
+        im.save(p)
+
+if cat and apps and len(apps) > 1:
+    letter_icons(app.get('letter') or app['id'].upper())
 
 info = {'id': app['id'], 'name': app['name'], 'nameEn': app.get('nameEn', ''), 'appId': app['appId'], 'apk': apk_name(app)}
 json.dump(info, open(os.path.join(HERE, '..', 'app.json'), 'w', encoding='utf-8'), ensure_ascii=False)
