@@ -24,6 +24,9 @@ jobs:
         shell: pwsh
         run: |
           Remove-Item out\*.pdb -ErrorAction SilentlyContinue
+          if (-not (Test-Path out\ui\index.html)) { Copy-Item windows\ui out\ui -Recurse -Force }
+          if (-not (Test-Path out\ui\index.html)) { throw 'ui folder missing' }
+          Remove-Item out\Microsoft.Web.WebView2.Wpf.dll -ErrorAction SilentlyContinue
           Get-ChildItem out -Recurse | Select-Object FullName, Length
           New-Item -ItemType Directory pkg\MishkatStickers | Out-Null
           Copy-Item out\* pkg\MishkatStickers -Recurse
