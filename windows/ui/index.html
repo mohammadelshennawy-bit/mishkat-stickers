@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ملصقات مشكاة</title>
+<style>
+@font-face{font-family:Messiri;src:url(ElMessiri-VF.ttf);font-weight:400 700}
+:root{--navy:#0b1d3f;--navy2:#132b57;--gold:#e9c46a;--ink:#1d2433;--mut:#6b7280;--card:#fff;--bg:#f4efe6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font:15px/1.5 Messiri,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--navy);color:#fff;padding:14px 20px 0;position:sticky;top:0;z-index:5;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top img{width:44px;height:44px;border-radius:12px}
+.top h1{font-size:21px;margin:0;font-weight:700}
+.top small{display:block;opacity:.75;font-size:13px;font-weight:400}
+.sp{flex:1}
+input[type=search]{font:inherit;border:0;border-radius:999px;padding:8px 16px;width:240px;max-width:100%}
+button{font:inherit;cursor:pointer;border:0;border-radius:999px;padding:8px 16px;font-weight:700}
+.gold{background:var(--gold);color:var(--navy)}
+.ghost{background:rgba(255,255,255,.12);color:#fff}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:12px 0 0}
+.tabs button{background:transparent;color:#cfd6e6;border-radius:12px 12px 0 0;padding:9px 14px;white-space:nowrap;font-weight:600}
+.tabs button.on{background:var(--bg);color:var(--navy)}
+.tabs b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--gold);color:var(--navy);margin-inline-end:6px;font-size:13px}
+main{max-width:1240px;margin:auto;padding:16px 18px 60px}
+.help{background:#fff;border-radius:16px;padding:14px 18px;margin-bottom:14px;border:2px solid var(--gold)}
+.help h2{margin:0 0 6px;font-size:17px}
+.help ol{margin:0;padding-inline-start:22px}
+.help li{margin:3px 0}
+.help kbd{background:#eef1f6;border-radius:6px;padding:0 6px;font-family:inherit;border:1px solid #d5dae3}
+.help .tip{color:var(--mut);font-size:13.5px;margin:8px 0 0}
+.help .x{float:left;background:#eef1f6;color:var(--ink);padding:2px 12px}
+.desc{color:var(--mut);margin:4px 0 0}
+section{margin-top:22px}
+section h3{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:18px}
+section h3 small{color:var(--mut);font-weight:400;font-size:13px}
+section h3 button{margin-inline-start:auto;background:var(--navy);color:#fff;font-size:13px;padding:6px 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.st{background:var(--card);border-radius:14px;padding:8px;text-align:center;cursor:pointer;position:relative;border:2px solid transparent;transition:transform .12s,border-color .12s}
+.st:hover{transform:translateY(-2px);border-color:var(--gold)}
+.st:focus-visible{outline:3px solid var(--navy)}
+.st img{width:100%;aspect-ratio:1;display:block;object-fit:contain}
+.st span{display:block;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st.ok::after{content:"✓ نُسخ";position:absolute;inset:auto 8px 8px auto;background:#2f9e44;color:#fff;border-radius:999px;font-size:12px;padding:1px 10px}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(120px);background:var(--navy);color:#fff;border-radius:16px;padding:12px 18px;box-shadow:0 8px 30px rgba(0,0,0,.35);transition:transform .25s;max-width:min(560px,92vw);z-index:9}
+#toast.on{transform:translateX(-50%) translateY(0)}
+#toast b{color:var(--gold)}
+.empty{padding:60px 10px;text-align:center;color:var(--mut)}
+@media(prefers-reduced-motion:reduce){.st,#toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <img src="logo.png" alt="">
+    <div><h1>ملصقات مشكاة</h1><small>اضغط على أي ملصق لنسخه، ثم أضفه في واتساب للكمبيوتر</small></div>
+    <span class="sp"></span>
+    <input type="search" id="q" placeholder="ابحث: صباح، شكرًا، جمعة…">
+    <button class="gold" id="wa">فتح واتساب</button>
+    <button class="ghost" id="hb">طريقة الإضافة</button>
+  </div>
+  <nav class="tabs" id="tabs"></nav>
+</header>
+<main>
+  <div class="help" id="help">
+    <button class="x" id="hx">إخفاء</button>
+    <h2>إضافة ملصق إلى واتساب على الكمبيوتر</h2>
+    <ol>
+      <li>اضغط على الملصق هنا، فيُنسخ.</li>
+      <li>في واتساب افتح أي محادثة، ثم اضغط أيقونة الملصقات، ثم <b>«إنشاء»</b> (علامة +).</li>
+      <li>في نافذة اختيار الملف اضغط <kbd>Ctrl</kbd>+<kbd>V</kbd> ثم <kbd>Enter</kbd>، ثم أرسل الملصق.</li>
+      <li>اضغط على الملصق المرسَل بالزر الأيمن، ثم اختر <b>«إضافة إلى المفضلة»</b>، فيبقى عندك جاهزًا دائمًا.</li>
+    </ol>
+    <p class="tip">لإضافة حزمة كاملة دفعة واحدة إلى واتساب الهاتف، استخدم تطبيق أندرويد من موقع مشكاة. زر «حفظ الحزمة» هنا يحفظ ملفاتها في مجلد «الصور\ملصقات مشكاة» لتختار منها بسهولة.</p>
+  </div>
+  <div id="list"><p class="empty">جارٍ تحميل الحزم من موقع مشكاة…</p></div>
+</main>
+<div id="toast" role="status"></div>
+<script>
+{
+  const SITE = 'https://mishkatapps.github.io/img/stickers/';
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const host = window.chrome && window.chrome.webview;
+  const send = m => host && host.postMessage(m);
+  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+  let CAT = null, BY = {}, APP = null, Q = '', tt = 0;
+
+  const toast = (h, ms) => { const t = $('#toast'); t.innerHTML = h; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), ms || 5200); };
+  const src = id => (BY[id] && BY[id].src) || id + '.png';
+  const packsOf = a => a.packs.map(id => CAT.packs.find(p => p.id === id)).filter(p => p && p.ids.length >= 3);
+
+  if (store.get('mk-help', '1') === '0') $('#help').hidden = true;
+  $('#hx').onclick = () => { $('#help').hidden = true; store.set('mk-help', '0'); };
+  $('#hb').onclick = () => { $('#help').hidden = false; store.set('mk-help', '1'); window.scrollTo({ top: 0 }); };
+  $('#wa').onclick = () => send('whatsapp');
+  $('#q').oninput = e => { Q = e.target.value.trim(); draw(); };
+
+  function tabs() {
+    const apps = CAT.apps.filter(a => packsOf(a).length);
+    $('#tabs').innerHTML = apps.map(a => `<button data-a="${esc(a.id)}" class="${a.id === APP ? 'on' : ''}"><b>${esc(a.letter || a.id)}</b>${esc(a.name)}</button>`).join('');
+    $('#tabs').onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; APP = b.dataset.a; store.set('mk-app', APP); tabs(); draw(); window.scrollTo({ top: 0 }); };
+  }
+
+  function draw() {
+    const a = CAT.apps.find(x => x.id === APP); if (!a) return;
+    const q = Q.replace(/[ًٌٍَُِّْـ]/g, '');
+    const norm = s => String(s || '').replace(/[ًٌٍَُِّْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+    const nq = norm(q);
+    const secs = packsOf(a).map(p => {
+      const ids = p.ids.filter(id => !nq || norm((BY[id] || {}).ar).includes(nq) || norm(p.name).includes(nq));
+      if (!ids.length) return '';
+      return `<section><h3>${esc(p.name)} <small>${ids.length} ملصقًا</small><button data-save="${esc(p.id)}">حفظ الحزمة في مجلد</button></h3>
+        <div class="grid">${ids.map(id => `<div class="st" tabindex="0" data-id="${esc(id)}" title="${esc((BY[id] || {}).ar)}"><img src="${SITE + esc(src(id))}" alt="${esc((BY[id] || {}).ar)}" loading="lazy"><span>${esc((BY[id] || {}).ar)}</span></div>`).join('')}</div></section>`;
+    }).join('');
+    $('#list').innerHTML = (a.desc ? `<p class="desc">${esc(a.icon || '')} ${esc(a.desc)}</p>` : '') + (secs || '<p class="empty">لا توجد ملصقات بهذا البحث.</p>');
+  }
+
+  function copy(el) {
+    const id = el.dataset.id;
+    if (!host) { toast('افتح هذه الصفحة من برنامج «ملصقات مشكاة» لنسخ الملصقات.'); return; }
+    document.querySelectorAll('.st.ok').forEach(x => x.classList.remove('ok'));
+    el.classList.add('ok');
+    send('copy|' + src(id));
+    toast('جارٍ النسخ…', 2500);
+  }
+  $('#list').addEventListener('click', e => {
+    const s = e.target.closest('.st'); if (s) return copy(s);
+    const b = e.target.closest('[data-save]'); if (!b) return;
+    const p = CAT.packs.find(x => x.id === b.dataset.save); if (!p || !host) return;
+    send('save|' + p.name + '|' + p.ids.map(src).join(','));
+    toast('جارٍ حفظ الحزمة…');
+  });
+  $('#list').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('st')) { e.preventDefault(); copy(e.target); } });
+
+  if (host) host.addEventListener('message', e => {
+    const m = String(e.data).split('|');
+    if (m[0] === 'copied') toast('<b>تم النسخ ✓</b> — في واتساب: الملصقات ← «إنشاء» ← <b>Ctrl+V</b> ثم <b>Enter</b> ← أرسل، ثم أضفه إلى المفضلة.', 7000);
+    if (m[0] === 'progress') toast('جارٍ الحفظ… ' + m[1] + ' / ' + m[2], 3000);
+    if (m[0] === 'saved') toast('<b>تم حفظ ' + m[1] + ' ملصقًا</b> في «الصور\\ملصقات مشكاة».');
+    if (m[0] === 'error') toast('تعذّر ذلك: ' + esc(m.slice(1).join(' ')) + ' — تأكد من الاتصال بالإنترنت.');
+  });
+
+  Promise.all([fetch(SITE + 'catalog.json', { cache: 'no-cache' }).then(r => r.json()), fetch(SITE + 'index.json', { cache: 'no-cache' }).then(r => r.json())])
+    .then(([c, idx]) => {
+      CAT = c; idx.forEach(i => BY[i.id] = i);
+      const apps = CAT.apps.filter(a => packsOf(a).length);
+      const saved = store.get('mk-app', '');
+      APP = (apps.find(a => a.id === saved) || apps.find(a => a.id === 'g') || apps[apps.length - 1]).id;
+      tabs(); draw();
+    })
+    .catch(() => { $('#list').innerHTML = '<p class="empty">تعذّر تحميل الحزم. تأكد من الاتصال بالإنترنت ثم أعد فتح البرنامج.</p>'; });
+}
+</script>
+</body>
+</html>

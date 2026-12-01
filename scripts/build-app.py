@@ -56,7 +56,7 @@ else:
         ids += [i for i in p['ids'] if i not in ids]
 
     def em(i):
-        return (old.get(i) or {}).get('em') or EMO.get(by[i].get('cat'), ['😊'])
+        return (old.get(i) or {}).get('em') or by[i].get('em') or EMO.get(by[i].get('cat'), ['😊'])
 
     lib = {'cats': {k: v for k, v in cats.items() if any(by[i].get('cat') == k for i in ids)},
            'items': [{'id': i, 'src': by[i].get('src') or i + '.png', 'cat': by[i].get('cat', 'occasion'), 'ar': by[i].get('ar', ''),
