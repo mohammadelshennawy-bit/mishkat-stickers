@@ -1,0 +1,40 @@
+name: Build Windows app
+# يبني «ملصقات مشكاة لويندوز» (برنامج لواتساب على الكمبيوتر يعرض كل حزم مشكاة من الموقع)
+# ويرفقه بالإصدار باسم mishkat-stickers-windows.zip (رابط الموقع: releases/latest/download/mishkat-stickers-windows.zip)
+on:
+  push:
+    branches: [main]
+    paths: ['windows/**', '.github/workflows/windows.yml']
+  pull_request:
+    paths: ['windows/**', '.github/workflows/windows.yml']
+  release: {types: [published]}
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: {dotnet-version: '8.0.x'}
+      - name: Build
+        run: dotnet build windows/MishkatStickers.csproj -c Release -o out
+      - name: Package
+        shell: pwsh
+        run: |
+          Remove-Item out\*.pdb -ErrorAction SilentlyContinue
+          if (-not (Test-Path out\ui\index.html)) { Copy-Item windows\ui out\ui -Recurse -Force }
+          if (-not (Test-Path out\ui\index.html)) { throw 'ui folder missing' }
+          Remove-Item out\Microsoft.Web.WebView2.Wpf.dll -ErrorAction SilentlyContinue
+          Get-ChildItem out -Recurse | Select-Object FullName, Length
+          New-Item -ItemType Directory pkg\MishkatStickers | Out-Null
+          Copy-Item out\* pkg\MishkatStickers -Recurse
+          Set-Content -Encoding UTF8 pkg\MishkatStickers\اقرأني.txt "شغّل MishkatStickers.exe ، ثم اضغط على أي ملصق لنسخه، وفي واتساب: الملصقات ← إنشاء ← Ctrl+V ← Enter ← إرسال ← إضافة إلى المفضلة."
+          Compress-Archive -Path pkg\MishkatStickers -DestinationPath mishkat-stickers-windows.zip
+      - uses: actions/upload-artifact@v4
+        with: {name: windows-app, path: mishkat-stickers-windows.zip}
+      - name: Attach to release
+        if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with: {files: mishkat-stickers-windows.zip, tag_name: '${{ github.event.release.tag_name }}'}
